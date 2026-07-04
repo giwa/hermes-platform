@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "labels": ["dependencies"],
+  "enabledManagers": ["docker-compose", "dockerfile", "github-actions", "mise", "pep621", "uv"],
+  "packageRules": [
+    {
+      "description": "Group GitHub Actions updates",
+      "matchManagers": ["github-actions"],
+      "groupName": "github-actions"
+    },
+    {
+      "description": "Group container image updates",
+      "matchManagers": ["dockerfile", "docker-compose"],
+      "groupName": "container-images"
+    },
+    {
+      "description": "Group Python dependency updates",
+      "matchManagers": ["pep621", "uv"],
+      "groupName": "python-dependencies"
+    },
+    {
+      "description": "Group mise tool updates",
+      "matchManagers": ["mise"],
+      "groupName": "mise-tools"
+    }
+  ]
+}

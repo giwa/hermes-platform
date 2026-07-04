@@ -1,0 +1,6 @@
+name: hermes-platform
+description: Hermes Platform VPS bootstrap infrastructure
+runtime:
+  name: nodejs
+  options:
+    packagemanager: pnpm

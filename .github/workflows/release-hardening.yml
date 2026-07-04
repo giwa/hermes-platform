@@ -1,0 +1,119 @@
+name: Release Hardening
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish-scan-sign:
+    name: Publish, scan, SBOM, and sign
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      packages: write
+    outputs:
+      hermes_image: ${{ steps.images.outputs.hermes_image }}
+      hermes_digest: ${{ steps.images.outputs.hermes_digest }}
+      skill_pr_bot_image: ${{ steps.images.outputs.skill_pr_bot_image }}
+      skill_pr_bot_digest: ${{ steps.images.outputs.skill_pr_bot_digest }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac
+        with:
+          cache: false
+      - name: Login to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_ACTOR: ${{ github.actor }}
+        run: echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_ACTOR" --password-stdin
+      - name: Build and push images
+        id: images
+        env:
+          REF_NAME: ${{ github.ref_name }}
+          REPOSITORY_OWNER: ${{ github.repository_owner }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          owner="$(printf "%s" "$REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          tag="${REF_NAME:-manual}-${SHA::12}"
+          hermes_image="ghcr.io/${owner}/hermes-platform-hermes"
+          skill_pr_bot_image="ghcr.io/${owner}/hermes-platform-skill-pr-bot"
+
+          docker build -t "${hermes_image}:${tag}" apps/hermes
+          docker build -t "${skill_pr_bot_image}:${tag}" apps/skill-pr-bot
+          docker push "${hermes_image}:${tag}"
+          docker push "${skill_pr_bot_image}:${tag}"
+
+          hermes_digest="$(docker buildx imagetools inspect "${hermes_image}:${tag}" | awk '/Digest:/ {print $2; exit}')"
+          skill_pr_bot_digest="$(docker buildx imagetools inspect "${skill_pr_bot_image}:${tag}" | awk '/Digest:/ {print $2; exit}')"
+
+          {
+            echo "hermes_image=${hermes_image}"
+            echo "hermes_digest=${hermes_digest}"
+            echo "skill_pr_bot_image=${skill_pr_bot_image}"
+            echo "skill_pr_bot_digest=${skill_pr_bot_digest}"
+          } >> "$GITHUB_OUTPUT"
+      - name: Scan images and filesystem
+        env:
+          HERMES_REF: ${{ steps.images.outputs.hermes_image }}@${{ steps.images.outputs.hermes_digest }}
+          SKILL_PR_BOT_REF: ${{ steps.images.outputs.skill_pr_bot_image }}@${{ steps.images.outputs.skill_pr_bot_digest }}
+        run: |
+          set -euo pipefail
+          trivy image "$HERMES_REF"
+          trivy image "$SKILL_PR_BOT_REF"
+          trivy fs .
+      - name: Generate SBOMs
+        env:
+          HERMES_REF: ${{ steps.images.outputs.hermes_image }}@${{ steps.images.outputs.hermes_digest }}
+          SKILL_PR_BOT_REF: ${{ steps.images.outputs.skill_pr_bot_image }}@${{ steps.images.outputs.skill_pr_bot_digest }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/sbom
+          syft "$HERMES_REF" -o spdx-json=dist/sbom/hermes.spdx.json
+          syft "$SKILL_PR_BOT_REF" -o spdx-json=dist/sbom/skill-pr-bot.spdx.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: sbom
+          path: dist/sbom/*.spdx.json
+      - name: Keyless sign images with Cosign
+        env:
+          HERMES_REF: ${{ steps.images.outputs.hermes_image }}@${{ steps.images.outputs.hermes_digest }}
+          SKILL_PR_BOT_REF: ${{ steps.images.outputs.skill_pr_bot_image }}@${{ steps.images.outputs.skill_pr_bot_digest }}
+        run: |
+          set -euo pipefail
+          cosign sign --yes "$HERMES_REF"
+          cosign sign --yes "$SKILL_PR_BOT_REF"
+
+  provenance-hermes:
+    name: SLSA provenance for Hermes image
+    needs:
+      - publish-scan-sign
+    permissions:
+      actions: read
+      id-token: write
+      packages: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@4d014fae4dbd39eb09e8d40348b73db095e6ba9a
+    with:
+      image: ${{ needs.publish-scan-sign.outputs.hermes_image }}
+      digest: ${{ needs.publish-scan-sign.outputs.hermes_digest }}
+
+  provenance-skill-pr-bot:
+    name: SLSA provenance for skill PR bot image
+    needs:
+      - publish-scan-sign
+    permissions:
+      actions: read
+      id-token: write
+      packages: write
+    uses: slsa-framework/slsa-github-generator/.github/workflows/generator_container_slsa3.yml@4d014fae4dbd39eb09e8d40348b73db095e6ba9a
+    with:
+      image: ${{ needs.publish-scan-sign.outputs.skill_pr_bot_image }}
+      digest: ${{ needs.publish-scan-sign.outputs.skill_pr_bot_digest }}

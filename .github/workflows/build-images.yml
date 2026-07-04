@@ -1,0 +1,29 @@
+name: Build Images
+
+on:
+  pull_request:
+    paths:
+      - "apps/**"
+      - "runtime/**"
+      - ".github/workflows/build-images.yml"
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@c37c93293d6b742fc901e1406b8f764f6fb19dac
+      - name: Build Hermes image
+        run: mise run build:hermes
+      - name: Build skill PR bot image
+        run: mise run build:skill-pr-bot
+      - name: Validate compose
+        run: mise run compose-config

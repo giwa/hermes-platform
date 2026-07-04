@@ -1,0 +1,11 @@
+servers:
+  github:
+    enabled: true
+    risk: high
+  slack:
+    enabled: true
+    risk: medium
+  filesystem:
+    enabled: true
+    allowed_paths:
+      - /home/hermes/.hermes/skills/learned

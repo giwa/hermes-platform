@@ -1,0 +1,4 @@
+jobs:
+  - name: learned-skill-pr
+    schedule: "*/30 * * * *"
+    command: "/usr/local/bin/create-learned-pr.sh"

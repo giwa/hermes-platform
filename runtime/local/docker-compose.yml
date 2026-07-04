@@ -1,0 +1,40 @@
+services:
+  hermes:
+    build:
+      context: ../../apps/hermes
+    container_name: hermes-local
+    restart: unless-stopped
+    env_file:
+      - path: ../../.env
+        required: false
+    volumes:
+      - ../../skills/core:/opt/hermes/skills/core:ro
+      - ../../skills/team:/opt/hermes/skills/team:ro
+      - ../../skills/learned:/var/hermes/skills/learned:rw
+      - ../../profiles:/opt/hermes/profiles:ro
+      - hermes_home:/home/hermes/.hermes
+      - hermes_data:/var/hermes/data
+    environment:
+      HERMES_PROFILE: ${HERMES_PROFILE:-cto}
+      HERMES_HOME: /home/hermes/.hermes
+      HERMES_STUB_MODE: ${HERMES_STUB_MODE:-true}
+
+  skill-pr-bot:
+    build:
+      context: ../../apps/skill-pr-bot
+    container_name: hermes-skill-pr-bot-local
+    restart: unless-stopped
+    env_file:
+      - path: ../../.env
+        required: false
+    volumes:
+      - ../..:/repo:rw
+    working_dir: /repo
+    environment:
+      CHECK_INTERVAL_SECONDS: ${CHECK_INTERVAL_SECONDS:-1800}
+      LEARNED_SKILLS_PATH: ${LEARNED_SKILLS_PATH:-skills/learned}
+      PR_BASE_BRANCH: ${PR_BASE_BRANCH:-main}
+
+volumes:
+  hermes_home:
+  hermes_data:

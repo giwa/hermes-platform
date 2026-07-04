@@ -1,0 +1,17 @@
+profile: analytics
+enabled_skill_layers:
+  - core
+  - team
+  - learned
+default_skill_write_layer: learned
+
+skill_paths:
+  core: /home/hermes/.hermes/skills/core
+  team: /home/hermes/.hermes/skills/team
+  learned: /home/hermes/.hermes/skills/learned
+
+permissions:
+  allow_skill_write: true
+  allow_core_write: false
+  allow_team_write: false
+  allow_learned_write: true

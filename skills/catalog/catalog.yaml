@@ -1,0 +1,34 @@
+skills:
+  - id: secrets-handling
+    path: skills/core/security/secrets-handling.md
+    layer: core
+    version: 0.1.0
+    owner: ai-platform
+    risk: high
+    depends_on: []
+    profiles:
+      - cto
+      - cs
+      - ec
+      - analytics
+      - marketing
+  - id: engineering-pr-quality
+    path: skills/team/engineering/pr-quality.md
+    layer: team
+    version: 0.1.0
+    owner: engineering
+    risk: medium
+    depends_on:
+      - secrets-handling
+    profiles:
+      - cto
+  - id: learned-local-debugging
+    path: skills/learned/examples/local-debugging.md
+    layer: learned
+    version: 0.1.0
+    owner: hermes
+    risk: low
+    depends_on:
+      - secrets-handling
+    profiles:
+      - cto

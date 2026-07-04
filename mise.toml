@@ -1,0 +1,410 @@
+min_version = "2026.3.9"
+
+[tools]
+python = "latest"
+node = "latest"
+pnpm = "latest"
+pulumi = "latest"
+uv = "latest"
+ruff = "latest"
+"pipx:psf/black" = "latest"
+taplo = "latest"
+typos = "latest"
+actionlint = "latest"
+zizmor = "latest"
+shellcheck = "latest"
+shfmt = "latest"
+# yamlfmt 0.21.0 latest returned GitHub release HTTP 500 for Darwin arm64 during implementation.
+yamlfmt = "0.20.0"
+hadolint = "latest"
+gitleaks = "latest"
+trivy = "latest"
+syft = "latest"
+cosign = "latest"
+
+[settings]
+python.uv_venv_auto = "create|source"
+
+[tasks.help]
+description = "Show Hermes Platform tasks"
+run = "mise tasks"
+
+[tasks.doctor]
+description = "Print active tool versions"
+run = '''
+mise --version
+python --version
+node --version
+pnpm --version
+pulumi version
+uv --version
+ruff --version
+black --version
+taplo --version
+typos --version
+actionlint --version
+zizmor --version
+shellcheck --version
+shfmt --version
+yamlfmt --version
+hadolint --version
+gitleaks version
+docker --version
+docker compose version
+'''
+
+[tasks.setup]
+description = "Install Python and Pulumi dependencies"
+run = '''
+uv sync
+if [ -f infra/pulumi/package.json ]; then
+  pnpm --dir infra/pulumi install
+fi
+'''
+
+[tasks.lock]
+description = "Resolve latest Python dependencies into uv.lock"
+run = "uv lock --upgrade"
+
+[tasks.lint]
+description = "Run all MVP static checks"
+depends = ["lint:python", "lint:infra", "lint:toml", "lint:text", "lint:actions", "lint:shell", "lint:yaml", "lint:docker", "lint:secrets"]
+run = "echo 'Static checks passed.'"
+
+[tasks."lint:python"]
+description = "Run Python lint and formatting checks"
+depends = ["setup"]
+run = '''
+ruff check .
+uv run black --check .
+'''
+
+[tasks."lint:infra"]
+description = "Run Pulumi TypeScript typecheck and format checks"
+depends = ["setup"]
+run = '''
+if [ -f infra/pulumi/package.json ]; then
+  pnpm --dir infra/pulumi run typecheck
+  pnpm --dir infra/pulumi run format:check
+else
+  echo "No Pulumi project yet."
+fi
+'''
+
+[tasks."lint:toml"]
+description = "Lint TOML files"
+run = "taplo check mise.toml pyproject.toml"
+
+[tasks."lint:text"]
+description = "Check docs, skills, scripts, and config for common typos"
+run = "typos"
+
+[tasks."lint:actions"]
+description = "Lint and security-scan GitHub Actions workflows"
+run = '''
+files="$(find .github/workflows -type f \( -name "*.yml" -o -name "*.yaml" \) 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  actionlint
+  zizmor .github/workflows
+else
+  echo "No GitHub Actions workflows yet."
+fi
+'''
+
+[tasks."lint:shell"]
+description = "Lint and format-check shell scripts"
+run = '''
+files="$(find apps scripts tests -type f -name "*.sh" 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  shellcheck $files
+  shfmt -d $files
+else
+  echo "No shell scripts yet."
+fi
+'''
+
+[tasks."lint:yaml"]
+description = "Format-check and lint YAML files"
+depends = ["setup"]
+run = '''
+files="$(find runtime profiles mcp skills .github -type f \( -name "*.yml" -o -name "*.yaml" \) 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  yamlfmt -lint $files
+  uv run yamllint $files
+else
+  echo "No YAML files yet."
+fi
+'''
+
+[tasks."lint:docker"]
+description = "Lint Dockerfiles"
+run = '''
+files="$(find apps -type f -name Dockerfile 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  hadolint $files
+else
+  echo "No Dockerfiles yet."
+fi
+'''
+
+[tasks."lint:secrets"]
+description = "Scan repository content for committed secrets"
+run = "gitleaks detect --source . --no-git --redact --verbose"
+
+[tasks.format]
+description = "Apply safe formatting"
+depends = ["format:python", "format:infra", "format:toml", "format:shell", "format:yaml"]
+run = "echo 'Formatting complete.'"
+
+[tasks."format:python"]
+description = "Apply Python lint fixes and formatting"
+depends = ["setup"]
+run = '''
+ruff check . --fix
+uv run black .
+'''
+
+[tasks."format:infra"]
+description = "Format Pulumi TypeScript project"
+depends = ["setup"]
+run = '''
+if [ -f infra/pulumi/package.json ]; then
+  pnpm --dir infra/pulumi run format
+else
+  echo "No Pulumi project yet."
+fi
+'''
+
+[tasks."format:check"]
+description = "Check formatting across supported file types"
+depends = ["lint:python", "lint:infra", "lint:toml", "lint:shell", "lint:yaml"]
+run = "echo 'Formatting checks passed.'"
+
+[tasks."format:toml"]
+description = "Format TOML files"
+run = "taplo format mise.toml pyproject.toml"
+
+[tasks."format:shell"]
+description = "Format shell scripts"
+run = '''
+files="$(find apps scripts tests -type f -name "*.sh" 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  shfmt -w $files
+else
+  echo "No shell scripts yet."
+fi
+'''
+
+[tasks."format:yaml"]
+description = "Format YAML files"
+run = '''
+files="$(find runtime profiles mcp skills .github -type f \( -name "*.yml" -o -name "*.yaml" \) 2>/dev/null || true)"
+if [ -n "$files" ]; then
+  yamlfmt $files
+else
+  echo "No YAML files yet."
+fi
+'''
+
+[tasks.portainer-up]
+description = "Start local Portainer CE"
+run = "docker compose -f runtime/local/portainer-compose.yml up -d"
+
+[tasks.portainer-down]
+description = "Stop local Portainer CE"
+run = "docker compose -f runtime/local/portainer-compose.yml down"
+
+[tasks.portainer-smoke]
+description = "Start, inspect, and stop local Portainer CE"
+run = '''
+docker compose -f runtime/local/portainer-compose.yml up -d
+docker compose -f runtime/local/portainer-compose.yml ps
+docker compose -f runtime/local/portainer-compose.yml down
+'''
+
+[tasks.local-up]
+description = "Start local Hermes stack"
+run = "docker compose -f runtime/local/docker-compose.yml up -d --build"
+
+[tasks.local-down]
+description = "Stop local Hermes stack"
+run = "docker compose -f runtime/local/docker-compose.yml down"
+
+[tasks.local-restart]
+description = "Restart local Hermes service"
+run = "docker compose -f runtime/local/docker-compose.yml restart hermes"
+
+[tasks.local-smoke]
+description = "Start, inspect, and stop local Hermes stack"
+run = '''
+cp .env.example .env.local-test
+cleanup() {
+  docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml down
+  rm -f .env.local-test
+}
+trap cleanup EXIT
+HERMES_PROFILE=cto HERMES_STUB_MODE=true docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml up -d --build
+docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml ps
+docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml exec -T hermes test -w /home/hermes/.hermes/skills/learned
+docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml exec -T hermes test -L /home/hermes/.hermes/skills/core
+docker compose --env-file .env.local-test -f runtime/local/docker-compose.yml exec -T hermes test -L /home/hermes/.hermes/skills/team
+'''
+
+[tasks.portainer-agent-up]
+description = "Start VPS Portainer Agent"
+run = "docker compose -f runtime/vps/portainer-agent-compose.yml up -d"
+
+[tasks.portainer-agent-down]
+description = "Stop VPS Portainer Agent"
+run = "docker compose -f runtime/vps/portainer-agent-compose.yml down"
+
+[tasks."monitoring:uptime-up"]
+description = "Start MVP Uptime Kuma monitoring"
+run = "docker compose -f runtime/monitoring/uptime-kuma-compose.yml up -d"
+
+[tasks."monitoring:logs-up"]
+description = "Start Loki and Grafana monitoring"
+run = "docker compose -f runtime/monitoring/loki-grafana-compose.yml up -d"
+
+[tasks.validate-skills]
+description = "Validate skill frontmatter and catalog"
+depends = ["setup"]
+run = "uv run python scripts/validate-skills.py"
+
+[tasks.test]
+description = "Run all tests"
+depends = ["setup"]
+run = "uv run pytest -q"
+
+[tasks."test:skills"]
+description = "Run skill validator tests"
+depends = ["setup"]
+run = "uv run pytest tests/test_validate_skills.py -q"
+
+[tasks."test:profiles"]
+description = "Run profile contract tests"
+depends = ["setup"]
+run = "uv run pytest tests/test_profiles.py -q"
+
+[tasks."test:entrypoint"]
+description = "Run Hermes entrypoint shell test"
+run = "bash tests/test_hermes_entrypoint.sh"
+
+[tasks."test:skill-pr-bot"]
+description = "Run learned-skill PR bot shell test"
+run = "bash tests/test_skill_pr_bot.sh"
+
+[tasks."test:ops"]
+description = "Run operations script shell test"
+run = "bash tests/test_operations_scripts.sh"
+
+[tasks."test:pulumi"]
+description = "Run Pulumi TypeScript unit tests"
+depends = ["setup"]
+run = '''
+if [ -f infra/pulumi/package.json ]; then
+  pnpm --dir infra/pulumi test
+else
+  echo "No Pulumi project yet."
+fi
+'''
+
+[tasks."pulumi:login-local"]
+description = "Use local Pulumi state for OSS starter development"
+run = "pulumi login --local"
+
+[tasks."pulumi:preview"]
+description = "Preview the selected Pulumi stack"
+depends = ["setup"]
+run = '''
+export PULUMI_CONFIG_PASSPHRASE="${PULUMI_CONFIG_PASSPHRASE:-}"
+pulumi login --local
+stack="${STACK:-dev}"
+pulumi -C infra/pulumi stack select "$stack" || pulumi -C infra/pulumi stack init "$stack"
+pulumi -C infra/pulumi preview
+'''
+
+[tasks."pulumi:up"]
+description = "Apply the selected Pulumi stack"
+depends = ["setup"]
+run = '''
+export PULUMI_CONFIG_PASSPHRASE="${PULUMI_CONFIG_PASSPHRASE:-}"
+pulumi login --local
+stack="${STACK:-dev}"
+pulumi -C infra/pulumi stack select "$stack" || pulumi -C infra/pulumi stack init "$stack"
+pulumi -C infra/pulumi up
+'''
+
+[tasks."pulumi:stack-init"]
+description = "Initialize a local Pulumi stack; pass STACK=name"
+depends = ["setup"]
+run = '''
+export PULUMI_CONFIG_PASSPHRASE="${PULUMI_CONFIG_PASSPHRASE:-}"
+pulumi login --local
+test -n "$STACK"
+pulumi -C infra/pulumi stack init "$STACK"
+'''
+
+[tasks.compose-config]
+description = "Validate available Docker Compose files"
+run = '''
+for file in \
+  runtime/local/portainer-compose.yml \
+  runtime/local/docker-compose.yml \
+  runtime/vps/docker-compose.yml \
+  runtime/vps/portainer-agent-compose.yml \
+  runtime/stacks/hermes-stack.yml \
+  runtime/stacks/portainer-stack.yml \
+  runtime/stacks/monitoring-stack.yml \
+  runtime/monitoring/uptime-kuma-compose.yml \
+  runtime/monitoring/loki-grafana-compose.yml
+do
+  if [ -f "$file" ]; then
+    echo "Checking $file"
+    docker compose -f "$file" config >/dev/null
+  fi
+done
+'''
+
+[tasks."build:hermes"]
+description = "Build Hermes container image"
+run = "docker build -t hermes-platform/hermes:test apps/hermes"
+
+[tasks."build:skill-pr-bot"]
+description = "Build learned-skill PR bot image"
+run = "docker build -t hermes-platform/skill-pr-bot:test apps/skill-pr-bot"
+
+[tasks."release:scan"]
+description = "Run release vulnerability scans"
+depends = ["build:hermes", "build:skill-pr-bot"]
+run = '''
+trivy image hermes-platform/hermes:test
+trivy image hermes-platform/skill-pr-bot:test
+trivy fs .
+'''
+
+[tasks."release:sbom"]
+description = "Generate SBOMs for built images"
+depends = ["build:hermes", "build:skill-pr-bot"]
+run = '''
+mkdir -p dist/sbom
+syft hermes-platform/hermes:test -o spdx-json=dist/sbom/hermes.spdx.json
+syft hermes-platform/skill-pr-bot:test -o spdx-json=dist/sbom/skill-pr-bot.spdx.json
+'''
+
+[tasks.create-pr]
+description = "Run learned-skill PR bot once"
+run = "RUN_ONCE=true bash scripts/create-learned-pr.sh"
+
+[tasks.backup]
+description = "Create runtime backup archive"
+run = "bash scripts/backup.sh"
+
+[tasks.restore]
+description = "Restore runtime backup archive; pass BACKUP_FILE=path"
+run = 'test -n "$BACKUP_FILE" && bash scripts/restore.sh "$BACKUP_FILE"'
+
+[tasks.ci]
+description = "Run local CI checks"
+depends = ["doctor", "lint", "test", "test:pulumi", "validate-skills", "compose-config", "build:hermes", "build:skill-pr-bot"]
+run = "echo 'Hermes Platform CI checks passed.'"

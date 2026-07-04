@@ -1,0 +1,15 @@
+servers:
+  github:
+    description: GitHub pull request and repository operations.
+    required_env:
+      - GH_TOKEN
+    risk: high
+  slack:
+    description: Slack reading and posting operations.
+    required_env:
+      - SLACK_BOT_TOKEN
+    risk: medium
+  filesystem:
+    description: Local filesystem access for learned skills.
+    required_env: []
+    risk: high

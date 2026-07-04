@@ -1,0 +1,10 @@
+title = "Hermes Platform gitleaks config"
+
+[allowlist]
+description = "Allow empty keys in the committed environment example"
+paths = [
+  '''^\.env\.example$''',
+]
+regexes = [
+  '''^[A-Z0-9_]+=$''',
+]

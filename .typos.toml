@@ -1,0 +1,13 @@
+[default]
+extend-ignore-re = [
+  "GH_TOKEN",
+  "OPENAI_API_KEY",
+  "ANTHROPIC_API_KEY",
+  "SLACK_BOT_TOKEN",
+]
+
+[default.extend-words]
+Hermes = "Hermes"
+Portainer = "Portainer"
+MCP = "MCP"
+HERMES = "HERMES"

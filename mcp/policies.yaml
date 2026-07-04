@@ -1,0 +1,14 @@
+filesystem:
+  allowed_write_paths:
+    - /home/hermes/.hermes/skills/learned
+  denied_paths:
+    - /opt/hermes/skills/core
+    - /opt/hermes/skills/team
+github:
+  required_token_permissions:
+    contents: write
+    pull_requests: write
+slack:
+  posting_policy:
+    require_human_review_for_external_channels: true
+    never_post_secrets: true
