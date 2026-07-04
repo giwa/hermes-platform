@@ -38,4 +38,6 @@ services:
 
 volumes:
   hermes_home:
+    name: hermes_home
   hermes_data:
+    name: hermes_data

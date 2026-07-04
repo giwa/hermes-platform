@@ -1,0 +1,10 @@
+[Unit]
+Description=Hermes Platform runtime backup
+Wants=docker.service
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hermes-platform
+EnvironmentFile=-/etc/hermes-platform/backup.env
+ExecStart=/usr/bin/env bash -lc 'mise run backup'

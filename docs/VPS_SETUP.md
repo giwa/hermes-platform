@@ -29,6 +29,34 @@ mise run pulumi:preview
 5. Register the agent from the management Portainer instance.
 6. Deploy `runtime/stacks/hermes-stack.yml` as a Git-backed stack.
 
+## Add, Recover, and Delete
+
+Add a server through Pulumi:
+
+```bash
+STACK=prod mise run server:add
+```
+
+Recover a server from the latest restic backup:
+
+```bash
+BACKUP_ENV=prod \
+RESTIC_REPOSITORY=gs:your-hermes-backup-bucket:/prod \
+RESTIC_PASSWORD=change-me \
+GOOGLE_PROJECT_ID=your-gcp-project-id \
+GOOGLE_APPLICATION_CREDENTIALS=/etc/hermes-platform/gcs-restic-key.json \
+mise run recover:vps
+```
+
+Delete a server through Pulumi:
+
+```bash
+STACK=prod CONFIRM_DELETE=destroy mise run server:delete
+```
+
+Use `DRY_RUN=true mise run recover:vps` to preview recovery commands before
+touching Docker state.
+
 ## Redeploy
 
 Use Portainer Git stack redeploy or a Portainer webhook after merging reviewed

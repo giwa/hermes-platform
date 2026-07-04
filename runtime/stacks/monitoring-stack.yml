@@ -27,4 +27,6 @@ services:
 
 volumes:
   uptime_kuma_data:
+    name: uptime_kuma_data
   grafana_data:
+    name: grafana_data

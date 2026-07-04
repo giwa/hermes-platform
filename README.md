@@ -31,6 +31,9 @@ and learned-skill pull-request automation.
    mise run validate-skills
    ```
 
+For operations, VPS onboarding, backup, recovery, firewall, and deletion
+procedures, read [docs/OPERATOR_MANUAL.md](docs/OPERATOR_MANUAL.md).
+
 ## Skill Layers
 
 - `skills/core`: company-standard skills, mounted read-only.

@@ -10,3 +10,4 @@ services:
 
 volumes:
   uptime_kuma_data:
+    name: uptime_kuma_data

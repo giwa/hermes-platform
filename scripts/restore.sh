@@ -41,3 +41,5 @@ restore_volume() {
 restore_volume hermes_home
 restore_volume hermes_data
 restore_volume portainer_data
+restore_volume grafana_data
+restore_volume uptime_kuma_data

@@ -5,6 +5,8 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 
 bash -n "$ROOT/scripts/backup.sh"
 bash -n "$ROOT/scripts/restore.sh"
+bash -n "$ROOT/scripts/restore-latest-from-restic.sh"
+bash -n "$ROOT/scripts/disaster-recover.sh"
 bash -n "$ROOT/scripts/sync-learned-skills.sh"
 bash -n "$ROOT/scripts/promote-skill.sh"
 

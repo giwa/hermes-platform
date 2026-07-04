@@ -12,6 +12,7 @@ mise run setup
 mise run test:pulumi
 mise run pulumi:login-local
 mise run pulumi:preview
+mise run server:add
 ```
 
 ## Stack Config
@@ -45,3 +46,17 @@ providers as the primary path, and VPS targets with neither Provider API nor
 SSH.
 
 Do not create `infra/terraform`.
+
+## Server Lifecycle Commands
+
+Provision or bootstrap a server:
+
+```bash
+STACK=prod mise run server:add
+```
+
+Destroy a server. This command requires explicit confirmation:
+
+```bash
+STACK=prod CONFIRM_DELETE=destroy mise run server:delete
+```

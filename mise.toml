@@ -5,6 +5,7 @@ python = "latest"
 node = "latest"
 pnpm = "latest"
 pulumi = "latest"
+restic = "latest"
 uv = "latest"
 ruff = "latest"
 "pipx:psf/black" = "latest"
@@ -37,6 +38,7 @@ python --version
 node --version
 pnpm --version
 pulumi version
+restic version
 uv --version
 ruff --version
 black --version
@@ -335,6 +337,18 @@ pulumi -C infra/pulumi stack select "$stack" || pulumi -C infra/pulumi stack ini
 pulumi -C infra/pulumi up
 '''
 
+[tasks."pulumi:destroy"]
+description = "Destroy the selected Pulumi stack; requires CONFIRM_DELETE=destroy"
+depends = ["setup"]
+run = '''
+test "$CONFIRM_DELETE" = "destroy"
+export PULUMI_CONFIG_PASSPHRASE="${PULUMI_CONFIG_PASSPHRASE:-}"
+pulumi login --local
+stack="${STACK:-dev}"
+pulumi -C infra/pulumi stack select "$stack"
+pulumi -C infra/pulumi destroy
+'''
+
 [tasks."pulumi:stack-init"]
 description = "Initialize a local Pulumi stack; pass STACK=name"
 depends = ["setup"]
@@ -403,6 +417,24 @@ run = "bash scripts/backup.sh"
 [tasks.restore]
 description = "Restore runtime backup archive; pass BACKUP_FILE=path"
 run = 'test -n "$BACKUP_FILE" && bash scripts/restore.sh "$BACKUP_FILE"'
+
+[tasks."restore:latest"]
+description = "Fetch the latest restic backup archive into BACKUP_DIR"
+run = "bash scripts/restore-latest-from-restic.sh"
+
+[tasks."recover:vps"]
+description = "Restore the latest backup and start VPS runtime stacks"
+run = "bash scripts/disaster-recover.sh"
+
+[tasks."server:add"]
+description = "Provision or bootstrap a server with the selected Pulumi stack"
+depends = ["pulumi:up"]
+run = "echo 'Server add completed through Pulumi.'"
+
+[tasks."server:delete"]
+description = "Delete a server with the selected Pulumi stack; pass CONFIRM_DELETE=destroy"
+depends = ["pulumi:destroy"]
+run = "echo 'Server delete completed through Pulumi.'"
 
 [tasks.ci]
 description = "Run local CI checks"
