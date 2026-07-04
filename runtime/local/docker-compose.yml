@@ -32,6 +32,7 @@ services:
     working_dir: /repo
     environment:
       CHECK_INTERVAL_SECONDS: ${CHECK_INTERVAL_SECONDS:-1800}
+      DRY_RUN: ${DRY_RUN:-true}
       LEARNED_SKILLS_PATH: ${LEARNED_SKILLS_PATH:-skills/learned}
       PR_BASE_BRANCH: ${PR_BASE_BRANCH:-main}
 
